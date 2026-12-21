@@ -55,6 +55,8 @@ namespace AndroidConsolizer.Menus
         private const string AddCombination = "Add a combination";
         private const string ResetAll = "Reset all";
         private const string Done = "Done";
+        private const string MappingOn = "Mapping: on";
+        private const string MappingOff = "Mapping: off";
         private const string CapturePrompt = "Hold one button, then press another.";
         private const string CaptureCancelHint = "Wait a few seconds to cancel.";
         private const string ActsAs = "acts as:";
@@ -201,6 +203,10 @@ namespace AndroidConsolizer.Menus
 
         public override bool readyToClose() => false;      // B is handled here, per mode
 
+        /// <summary>The game otherwise turns every A press into a click at the cursor as well
+        /// (Game1.updateActiveMenu), which would choose twice.</summary>
+        public override bool areGamePadControlsImplemented() => true;
+
         public override void receiveKeyPress(Keys key) { }
 
         public override void receiveGamePadButton(Buttons b)
@@ -275,7 +281,7 @@ namespace AndroidConsolizer.Menus
                 }
                 if (dy < 0) return row > 0 ? i - 1 : i;
                 if (row < RowsPerColumn - 1) return i + 1;
-                return combos > 0 ? firstCombo : firstFooter + (column == 0 ? 0 : 2);
+                return combos > 0 ? firstCombo : (column == 0 ? firstFooter : _cells.Count - 1);
             }
             if (i < firstFooter)
             {

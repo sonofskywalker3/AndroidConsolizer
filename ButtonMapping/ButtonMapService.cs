@@ -24,6 +24,9 @@ namespace AndroidConsolizer.ButtonMapping
         /// <summary>The keyboard keys the mapping holds this tick.</summary>
         internal static IReadOnlyList<Keys> HeldMappedKeys => Held;
 
+        /// <summary>True when rows are being applied, so a press may become a key.</summary>
+        internal static bool Active => !Listening && !_resolver.IsEmpty && ModEntry.Config?.EnableButtonMapping == true;
+
         /// <summary>While true the controller passes through unmapped, so the mapping screen can
         /// record what the controller really sends.</summary>
         internal static bool Listening;
@@ -90,6 +93,7 @@ namespace AndroidConsolizer.ButtonMapping
             if (Listening)
             {
                 LastPhysical = PadStateConverter.Read(state);
+                _resolver.Reset();      // nothing held before the screen opened carries past it
                 if (Held.Count > 0) Held.Clear();
                 return state;
             }

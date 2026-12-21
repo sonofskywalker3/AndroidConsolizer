@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using AndroidConsolizer.ButtonMapping;
 using HarmonyLib;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using StardewModdingAPI;
 
@@ -37,10 +38,15 @@ namespace AndroidConsolizer.Patches
 
         private static void GetState_Postfix(ref KeyboardState __result)
         {
-            IReadOnlyList<Keys> mapped = ButtonMapService.HeldMappedKeys;
-            if (mapped.Count == 0) return;
+            if (!ButtonMapService.Active) return;
             try
             {
+                // The game reads the keyboard before the controller each tick. Read the controller
+                // now (its result is cached for the tick) so a mapped key is not one tick behind.
+                GamePad.GetState(PlayerIndex.One);
+                IReadOnlyList<Keys> mapped = ButtonMapService.HeldMappedKeys;
+                if (mapped.Count == 0) return;
+
                 Keys[] real = __result.GetPressedKeys();
                 var all = new Keys[real.Length + mapped.Count];
                 real.CopyTo(all, 0);

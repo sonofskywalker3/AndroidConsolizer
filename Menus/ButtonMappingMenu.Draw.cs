@@ -109,6 +109,21 @@ namespace AndroidConsolizer.Menus
                 Bounds = new Rectangle(left + addWidth + S(Gap) * 2, buttonTop, resetWidth, buttonHeight),
                 Choose = () => { _rows.Clear(); SaveRows(); Show(Mode.Table); },
             });
+            // Switched off by the Start + Back hold (or by hand): this is where it goes back on.
+            string onOff = ModEntry.Config.EnableButtonMapping ? MappingOn : MappingOff;
+            int onOffWidth = (int)Math.Max(Measure(MappingOn).X, Measure(MappingOff).X) + S(Padding) * 2;
+            _cells.Add(new Cell
+            {
+                Label = onOff,
+                Bounds = new Rectangle(left + addWidth + resetWidth + S(Gap) * 4, buttonTop, onOffWidth, buttonHeight),
+                Choose = () =>
+                {
+                    ModEntry.Config.EnableButtonMapping = !ModEntry.Config.EnableButtonMapping;
+                    ButtonMapService.Save();
+                    int keep = _selected;
+                    Show(Mode.Table, keep);
+                },
+            });
             _cells.Add(new Cell { Label = Done, Bounds = new Rectangle(_panel.Right - S(Padding) - doneWidth, buttonTop, doneWidth, buttonHeight), Choose = exitThisMenuNoSound });
         }
 
