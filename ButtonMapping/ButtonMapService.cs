@@ -19,6 +19,7 @@ namespace AndroidConsolizer.ButtonMapping
         private static readonly EscapeHold Escape = new EscapeHold();
         private static readonly List<string> KeyNames = new List<string>();
         private static readonly List<Keys> Held = new List<Keys>();
+        private static PadButton _loggedPhysical, _loggedOutput;
 
         /// <summary>The keyboard keys the mapping holds this tick.</summary>
         internal static IReadOnlyList<Keys> HeldMappedKeys => Held;
@@ -49,6 +50,12 @@ namespace AndroidConsolizer.ButtonMapping
         {
             _helper = helper;
             _monitor = monitor;
+            // Verbose only: show that a mapped key arrived as an ordinary key press for other mods.
+            helper.Events.Input.ButtonPressed += (_, e) =>
+            {
+                if (ModEntry.Config?.VerboseLogging == true && Held.Count > 0 && e.Button.TryGetKeyboard(out Keys key) && Held.Contains(key))
+                    _monitor.Log($"[ButtonMap] SMAPI reports the mapped key {key} pressed.", LogLevel.Info);
+            };
         }
 
         /// <summary>Read the rows from the settings. A row that does not parse is skipped with one
@@ -71,6 +78,8 @@ namespace AndroidConsolizer.ButtonMapping
             }
             _resolver = new ButtonMapResolver(rows);
             Held.Clear();
+            if (rows.Count > 0)
+                _monitor?.Log($"Button mapping: {rows.Count} row(s) loaded, {(config.EnableButtonMapping ? "on" : "switched off")}.", LogLevel.Info);
         }
 
         /// <summary>Called once per tick with the controller as it arrived.</summary>
@@ -99,6 +108,12 @@ namespace AndroidConsolizer.ButtonMapping
             }
 
             PadButton output = _resolver.Resolve(physical, KeyNames);
+            if (ModEntry.Config.VerboseLogging && (physical != _loggedPhysical || output != _loggedOutput))
+            {
+                _loggedPhysical = physical;
+                _loggedOutput = output;
+                _monitor?.Log($"[ButtonMap] held [{physical}] -> game sees [{output}], keys [{string.Join(", ", KeyNames)}].", LogLevel.Info);
+            }
             Held.Clear();
             foreach (string name in KeyNames)
                 if (Enum.TryParse(name, ignoreCase: true, out Keys key))

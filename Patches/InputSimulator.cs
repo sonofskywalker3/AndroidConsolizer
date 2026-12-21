@@ -11,7 +11,7 @@ namespace AndroidConsolizer.Patches
     /// <summary>
     /// Developer test aid: presses controller buttons without a controller, so a change can be
     /// checked on a device over adb. Once a second it looks for <c>sim-input.txt</c> in the mod
-    /// folder; each line is a button (A, B, X, Y, LB, RB, Start, Back, Up, Down, Left, Right) and an
+    /// folder; each line is a button (A, B, X, Y, LB, RB, L3, R3, Start, Back, Up, Down, Left, Right; "LB+A" holds two at once) and an
     /// optional tick count (default 6), or <c>slot N</c> to select toolbar slot N, <c>item N</c> to put
     /// one (O)N in the first empty slot and select it, <c>state</c> to log what is held, or <c>wait N</c>
     /// ticks. The file is deleted once read. GamePad.GetState's postfix ORs the current button into
@@ -133,22 +133,10 @@ namespace AndroidConsolizer.Patches
         internal static GamePadState Apply(GamePadState state)
         {
             if (_button == null) return state;
-            Buttons extra = _button.ToUpperInvariant() switch
-            {
-                "A" => Buttons.A,
-                "B" => Buttons.B,
-                "X" => Buttons.X,
-                "Y" => Buttons.Y,
-                "LB" => Buttons.LeftShoulder,
-                "RB" => Buttons.RightShoulder,
-                "START" => Buttons.Start,
-                "BACK" => Buttons.Back,
-                "UP" => Buttons.DPadUp,
-                "DOWN" => Buttons.DPadDown,
-                "LEFT" => Buttons.DPadLeft,
-                "RIGHT" => Buttons.DPadRight,
-                _ => 0,
-            };
+            // "LB+A" holds both at once (for a button-mapping combination).
+            Buttons extra = 0;
+            foreach (string name in _button.Split('+'))
+                extra |= ButtonNamed(name);
             if (extra == 0) return state;
             Buttons held = extra;
             foreach (Buttons b in Enum.GetValues(typeof(Buttons)))
@@ -160,5 +148,24 @@ namespace AndroidConsolizer.Patches
                 (held & Buttons.DPadRight) != 0 ? ButtonState.Pressed : ButtonState.Released);
             return new GamePadState(state.ThumbSticks, state.Triggers, new GamePadButtons(held), dpad);
         }
+
+        private static Buttons ButtonNamed(string name) => name.Trim().ToUpperInvariant() switch
+        {
+            "A" => Buttons.A,
+            "B" => Buttons.B,
+            "X" => Buttons.X,
+            "Y" => Buttons.Y,
+            "LB" => Buttons.LeftShoulder,
+            "RB" => Buttons.RightShoulder,
+            "L3" => Buttons.LeftStick,
+            "R3" => Buttons.RightStick,
+            "START" => Buttons.Start,
+            "BACK" => Buttons.Back,
+            "UP" => Buttons.DPadUp,
+            "DOWN" => Buttons.DPadDown,
+            "LEFT" => Buttons.DPadLeft,
+            "RIGHT" => Buttons.DPadRight,
+            _ => 0,
+        };
     }
 }
