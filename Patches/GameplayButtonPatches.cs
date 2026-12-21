@@ -347,6 +347,9 @@ namespace AndroidConsolizer.Patches
                 // Developer test aid: a scripted press arrives here, as a physical one would.
                 __result = InputSimulator.Apply(__result);
 
+                // The player's own button mapping, before anything below reads or caches the state.
+                __result = ButtonMapping.ButtonMapService.Apply(__result);
+
                 // Edge detection for Start during skippable events (before any swaps/suppression)
                 StartPressedThisTick = false;
                 bool rawStartPressed = __result.Buttons.Start == ButtonState.Pressed;

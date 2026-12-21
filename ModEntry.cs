@@ -193,6 +193,8 @@ namespace AndroidConsolizer
             ModHelper = helper;
             ModMonitor = this.Monitor;
             Config = helper.ReadConfig<ModConfig>();
+            ButtonMapping.ButtonMapService.Init(helper, this.Monitor);
+            ButtonMapping.ButtonMapService.Load(Config);
 
             // Apply Harmony patches
             var harmony = new Harmony(this.ModManifest.UniqueID);
@@ -204,6 +206,7 @@ namespace AndroidConsolizer
             Patches.ToolbarPatches.Apply(harmony, this.Monitor);
             Patches.ShippingBinPatches.Apply(harmony, this.Monitor);
             Patches.GameplayButtonPatches.Apply(harmony, this.Monitor);
+            Patches.MappedKeyPatches.Apply(harmony, this.Monitor);
             Patches.ToolUsePatches.Apply(harmony, this.Monitor);
             Patches.FishingRodPatches.Apply(harmony, this.Monitor);
             Patches.SlingshotPatches.Apply(harmony, this.Monitor);
@@ -1190,10 +1193,15 @@ namespace AndroidConsolizer
             // Register mod
             configMenu.Register(
                 mod: this.ModManifest,
-                reset: () => Config = new ModConfig(),
+                reset: () =>
+                {
+                    Config = new ModConfig();
+                    ButtonMapping.ButtonMapService.Load(Config);
+                },
                 save: () =>
                 {
                     this.Helper.WriteConfig(Config);
+                    ButtonMapping.ButtonMapService.Load(Config);
                     this.ApplyItemStowing();
                 }
             );

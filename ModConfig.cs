@@ -208,9 +208,27 @@ namespace AndroidConsolizer
         public bool SavedHideToolHitWhenMoving { get; set; } = false;
 
         /*********
+        ** Button mapping
+        *********/
+        /// <summary>Whether the rows in <see cref="ButtonMappings"/> are applied. Holding Start and
+        /// Back together for five seconds turns this off.</summary>
+        public bool EnableButtonMapping { get; set; } = true;
+
+        /// <summary>The player's own button mapping. From: a button ("LeftShoulder") or two held
+        /// together ("LeftStick+A"). To: a button, "Key:M" for a keyboard key, or "None".</summary>
+        public System.Collections.Generic.List<ButtonMapEntry> ButtonMappings { get; set; } = new System.Collections.Generic.List<ButtonMapEntry>();
+
+        /*********
         ** Debug Settings
         *********/
         /// <summary>Whether to log verbose debug information.</summary>
         public bool VerboseLogging { get; set; } = false;
+    }
+
+    /// <summary>One button mapping row as kept in config.json.</summary>
+    public class ButtonMapEntry
+    {
+        public string From { get; set; }
+        public string To { get; set; }
     }
 }
