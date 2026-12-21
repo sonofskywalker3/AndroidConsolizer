@@ -49,6 +49,7 @@ namespace AndroidConsolizer.Patches
         // from the Android content, so LoadString won't resolve them.
         private const string LabelAlwaysShowToolHit = "Always show tool hit location";
         private const string LabelHideToolHitMoving = "Hide tool hit location while moving";
+        private const string LabelButtonMapping = "Button mapping";
 
         private const int OptAlwaysShowToolHit = 11;
         private const int OptHideToolHitMoving = 12;
@@ -120,6 +121,16 @@ namespace AndroidConsolizer.Patches
                 InsertAfter(options, 34, new OptionsCheckbox(LabelAlwaysShowToolHit, OptAlwaysShowToolHit));
                 InsertAfter(options, OptAlwaysShowToolHit, new OptionsCheckbox(LabelHideToolHitMoving, OptHideToolHitMoving));
 
+                // The button mapping screen. In a loaded game only: on the title screen the options
+                // page is a sub-menu, and opening another menu over it would drop the title menu.
+                if (Context.IsWorldReady)
+                {
+                    OptionsElement mappingButton = CreateOptionsButton(LabelButtonMapping,
+                        () => Game1.activeClickableMenu = new Menus.ButtonMappingMenu());
+                    if (mappingButton != null)
+                        InsertAfter(options, OptHideToolHitMoving, mappingButton);
+                }
+
                 // Zoom slider. Self-syncs to desiredBaseZoomLevel*100 via setSliderToProperValue case 18.
                 // Mobile zoom actually ranges ~46-400% (default 150); the user wants the bar capped to the
                 // useful 50-200 band. These bounds also clamp OptionsPagePatches' Left/Right ±10 nav; the
@@ -145,6 +156,26 @@ namespace AndroidConsolizer.Patches
             {
                 Monitor?.Log($"OptionsPage Ctor_Postfix error: {ex.Message}", LogLevel.Error);
             }
+        }
+
+        /// <summary>An options-page button. The Android OptionsButton constructor takes two more
+        /// arguments (x, y) than the PC one, so it is found and called by reflection.</summary>
+        private static OptionsElement CreateOptionsButton(string label, Action action)
+        {
+            foreach (ConstructorInfo ctor in typeof(OptionsButton).GetConstructors())
+            {
+                ParameterInfo[] p = ctor.GetParameters();
+                if (p.Length < 2 || p[0].ParameterType != typeof(string) || p[1].ParameterType != typeof(Action))
+                    continue;
+                var args = new object[p.Length];
+                args[0] = label;
+                args[1] = action;
+                for (int i = 2; i < p.Length; i++)
+                    args[i] = p[i].HasDefaultValue ? p[i].DefaultValue : -1;
+                return (OptionsElement)ctor.Invoke(args);
+            }
+            Monitor?.Log("OptionsButton has no (label, action) constructor; the button mapping row was not added.", LogLevel.Warn);
+            return null;
         }
 
         /// <summary>Insert after the first option with the given whichOption (append if not found).</summary>

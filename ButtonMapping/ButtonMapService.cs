@@ -27,6 +27,24 @@ namespace AndroidConsolizer.ButtonMapping
         /// record what the controller really sends.</summary>
         internal static bool Listening;
 
+        /// <summary>The buttons physically held at the last controller read, before any mapping.
+        /// Only kept current while <see cref="Listening"/> or while rows are applied.</summary>
+        internal static PadButton LastPhysical;
+
+        /// <summary>Write the settings file and take up the rows now in the settings.</summary>
+        internal static void Save()
+        {
+            try
+            {
+                _helper?.WriteConfig(ModEntry.Config);
+            }
+            catch (Exception ex)
+            {
+                _monitor?.Log($"Button mapping could not be saved: {ex.Message}", LogLevel.Warn);
+            }
+            Load(ModEntry.Config);
+        }
+
         internal static void Init(IModHelper helper, IMonitor monitor)
         {
             _helper = helper;
@@ -58,13 +76,22 @@ namespace AndroidConsolizer.ButtonMapping
         /// <summary>Called once per tick with the controller as it arrived.</summary>
         internal static GamePadState Apply(GamePadState state)
         {
-            if (_resolver.IsEmpty || Listening || ModEntry.Config?.EnableButtonMapping != true)
+            if (Listening && !(Game1.activeClickableMenu is Menus.ButtonMappingMenu))
+                Listening = false;      // the screen went away without closing itself
+            if (Listening)
+            {
+                LastPhysical = PadStateConverter.Read(state);
+                if (Held.Count > 0) Held.Clear();
+                return state;
+            }
+            if (_resolver.IsEmpty || ModEntry.Config?.EnableButtonMapping != true)
             {
                 if (Held.Count > 0) Held.Clear();
                 return state;
             }
 
             PadButton physical = PadStateConverter.Read(state);
+            LastPhysical = physical;
             if (Escape.Update(physical))
             {
                 SwitchOff();
